@@ -1,0 +1,26 @@
+{
+  "name": "flyverion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FLYVERION flight simulator by TABIGAT STUDIO",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0"
+  },
+  "devDependencies": {
+    "cesium": "^1.148.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
