@@ -14,6 +14,10 @@
 
 Рельефа и спутниковой карты Земли, зданий и рулёжных дорожек аэропортов, диспетчеров, реального трафика и погодных явлений **пока нет**.
 
+## Сайт
+
+https://flyverion.pages.dev — выкладывается GitHub Actions (`.github/workflows/deploy.yml`) после добавления секрета `CLOUDFLARE_API_TOKEN` с правом Cloudflare Pages: Edit.
+
 ## Данные
 
 Аэропорты и полосы: [OurAirports](https://ourairports.com/data/), общественное достояние. Обновление: `python3 tools/airports/build.py <папка с airports.csv и runways.csv>`. Не использовать для настоящей навигации.
