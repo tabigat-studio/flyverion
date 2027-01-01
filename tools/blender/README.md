@@ -1,3 +1,7 @@
 # Blender
 
-Скрипты Blender Python API появятся на этапе 2. Пока скриптов и моделей нет.
+`c172s.py` строит модель самолёта и оси шарниров. Нужен модуль `bpy` (`pip install bpy`, Python 3.13):
+
+```bash
+npm run model
+```
