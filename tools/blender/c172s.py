@@ -42,6 +42,15 @@ def mesh_object(name, verts, faces, mats, face_mat=None, origin=(0, 0, 0), paren
     for i, p in enumerate(me.polygons):
         p.material_index = face_mat[i] if face_mat else 0
         p.use_smooth = smooth
+    # Box-projected UVs, one tile per 1.2 m, so panel lines and rivets have a real scale.
+    layer = me.uv_layers.new(name='UVMap')
+    for poly in me.polygons:
+        n = poly.normal
+        axis = max(range(3), key=lambda i: abs(n[i]))
+        a, b = [i for i in range(3) if i != axis]
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co + o
+            layer.data[li].uv = (co[a] / 1.2, co[b] / 1.2)
     me.validate()
     import bmesh
     bm = bmesh.new()
@@ -409,7 +418,7 @@ def build(detail):
 
 def export(path):
     bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True,
-                              export_apply=True, export_texcoords=False)
+                              export_apply=True, export_texcoords=True)
     tris = 0
     dg = bpy.context.evaluated_depsgraph_get()
     for o in bpy.context.scene.objects:

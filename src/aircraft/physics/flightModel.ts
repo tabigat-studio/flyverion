@@ -157,7 +157,7 @@ export class FlightModel {
     const wheel = this.cfg.gear[0]!.pos[2];
     return {
       iasKt: this.airspeed * Math.sqrt(density / 1.225) * 1.943844,
-      altitudeFt: altitude * 3.28084,
+      altitudeFt: Math.max(0, altitude - wheel) * 3.28084, // zero when parked at field elevation
       verticalSpeedFpm: -ned[2] * 196.85,
       headingDeg: (e.yaw * deg + 360) % 360,
       pitchDeg: e.pitch * deg,

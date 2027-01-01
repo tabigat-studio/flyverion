@@ -133,7 +133,7 @@ function settingsPanel(o: InterfaceOptions): HTMLElement {
     });
     return r;
   };
-  const check = (key: 'gyroInvertPitch' | 'gyroInvertRoll'): HTMLInputElement => {
+  const check = (key: 'gyroInvertPitch' | 'gyroInvertRoll' | 'wetRunway'): HTMLInputElement => {
     const c = el('input');
     c.type = 'checkbox';
     c.checked = settings[key];
@@ -143,6 +143,12 @@ function settingsPanel(o: InterfaceOptions): HTMLElement {
     });
     return c;
   };
+
+  const choice = <K extends 'quality' | 'timeOfDay' | 'grade'>(key: K, options: Array<[Settings[K], string]>): HTMLSelectElement =>
+    select(options, settings[key], (v) => {
+      settings[key] = v as Settings[K];
+      changed();
+    });
 
   const profile = select(
     [['assisted', 'С помощью (новичок)'], ['touch', 'Сенсор: джойстик'], ['gyro', 'Гироскоп'], ['hybrid', 'Джойстик + гироскоп']],
@@ -169,6 +175,10 @@ function settingsPanel(o: InterfaceOptions): HTMLElement {
 
   const panel = el('div', 'panel', [
     el('h2', '', ['Настройки']),
+    row('Графика', choice('quality', [['auto', 'Авто'], ['high', 'Высокая'], ['medium', 'Средняя'], ['low', 'Низкая']])),
+    row('Время суток', choice('timeOfDay', [['day', 'День'], ['sunset', 'Закат'], ['night', 'Ночь']])),
+    row('Цвет', choice('grade', [['natural', 'Натуральный'], ['cinema', 'Кино'], ['warm', 'Тёплый'], ['off', 'Без коррекции']])),
+    row('Мокрая полоса', check('wetRunway')),
     row('Профиль', profile),
     row('Чувствительность', range('sensitivity', 0.4, 1.8, 0.1)),
     row('Мёртвая зона', range('deadZone', 0, 0.25, 0.01)),

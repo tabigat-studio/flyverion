@@ -7,13 +7,15 @@ import type { ControlState } from './state';
  * It only writes the same control inputs a pilot would; the physics is unchanged.
  */
 export function assist(input: ControlState, t: Telemetry, rates: V3): ControlState {
-  if (t.onGround || t.heightAglM < 3) {
-    // Tail strike protection while rotating and flaring: the tail touches at about 14° of pitch.
-    const ceiling = (9 - t.pitchDeg) * 0.15 - rates[1] * 0.9;
+  // Tail strike protection while rotating and flaring: the tail touches at about 14° of pitch.
+  const ceiling = (9 - t.pitchDeg) * 0.15 - rates[1] * 0.9;
+  if (t.onGround) {
     return { ...input, pitch: clamp(Math.min(input.pitch + input.trim * 0.5, ceiling), -1, 1), trim: 0 };
   }
   const targetBank = input.roll * 30;
-  const targetPitch = clamp(3 + input.pitch * 12 + input.trim * 8, -10, 15);
+  // Close to the ground a released stick flares: the nose is held a few degrees higher.
+  const flare = clamp((5 - t.heightAglM) / 5, 0, 1) * (t.verticalSpeedFpm < 0 ? 4 : 0);
+  const targetPitch = clamp(3 + flare + input.pitch * 12 + input.trim * 8, -10, t.heightAglM < 3 ? 9 : 15);
   // Protects against the stall: no more nose-up demand at high angle of attack.
   const limit = t.alphaDeg > 11 ? (t.alphaDeg - 11) * 0.12 : 0;
   return {

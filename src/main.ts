@@ -14,7 +14,11 @@ import { Input, type Actions } from './controls/input';
 import { loadSettings } from './controls/settings';
 import { neutralControls } from './controls/state';
 import { createInterface } from './ui/interface';
+import { inLake } from './world/scenery';
 import { createWorld } from './world/createWorld';
+import { createEffects, type Quality } from './world/effects';
+import { surfaces, textureSet } from './world/textures';
+import { AircraftLights } from './aircraft/view/AircraftLights';
 
 async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void> {
   const mobile = matchMedia('(pointer: coarse)').matches;
@@ -32,6 +36,8 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
       world.shadows.addShadowCaster(mesh, false);
     }
   }
+  model.applySkin(textureSet(scene, 'skin', surfaces.skin, mobile ? 256 : 512, 1.4));
+  const lamps = new AircraftLights(scene, model.airframe);
   const propeller = new AircraftPropeller(scene, model);
   const animation = new AircraftAnimation(model);
   const instruments = new AircraftPanel(scene, model.airframe);
@@ -50,11 +56,25 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
     reset: () => {
       fm.reset();
       Object.assign(controls, neutralControls());
+      input.release();
       ui.crash(null);
     },
   };
   const input = new Input(controls, actions);
+  const effects = createEffects(scene, camera.camera, world, () => [...model.levels.flatMap((l) => l.meshes), ...lamps.meshes]);
+  let autoQuality: Quality = mobile ? 'medium' : 'high';
+  let applied = '';
+  const applyGraphics = (): void => {
+    const quality = settings.quality === 'auto' ? autoQuality : settings.quality;
+    world.water.setWet(settings.wetRunway);
+    const key = `${quality}/${settings.grade}/${settings.timeOfDay}`;
+    if (key === applied) return;
+    applied = key;
+    world.setTime(settings.timeOfDay);
+    effects.apply({ quality, grade: settings.grade });
+  };
   const applyWeather = (): void => {
+    applyGraphics();
     fm.wind.speedMs = settings.windKt * 0.514444;
     fm.wind.fromDeg = settings.windFromDeg;
     fm.wind.turbulenceMs = settings.turbulence;
@@ -69,6 +89,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
 
   let accumulator = 0;
   let wasCrashed = false;
+  let slowSeconds = 0;
   engine.runRenderLoop(() => {
     // Cap the step so a background tab does not jump ahead when it returns.
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
@@ -80,6 +101,8 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
       accumulator -= FIXED_DT;
     }
     const t = fm.telemetry();
+    // The lake is drawn on flat ground; touching down on it must not behave like a runway.
+    if (!fm.crashed && t.onGround && inLake(fm.position[0], fm.position[1])) fm.crashed = 'Касание воды';
     model.airframe.position.copyFrom(toScene(fm.position));
     model.airframe.rotationQuaternion = attitudeToScene(fm.attitude);
     animation.update(dt, fm, controls.yaw);
@@ -94,7 +117,17 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
       wasCrashed = !!fm.crashed;
       ui.crash(fm.crashed);
     }
+    lamps.update(dt, fm.engine.state.running, !t.onGround, settings.timeOfDay === 'night');
     scene.render();
+
+    // In automatic mode, step the graphics down when the device cannot keep up.
+    slowSeconds = engine.getFps() < 24 && !document.hidden ? slowSeconds + dt : 0;
+    if (settings.quality === 'auto' && slowSeconds > 6 && autoQuality !== 'low') {
+      autoQuality = autoQuality === 'high' ? 'medium' : 'low';
+      slowSeconds = 0;
+      applyGraphics();
+      ui.message('Графика упрощена для плавности. Изменить можно в меню.');
+    }
   });
   window.addEventListener('resize', () => engine.resize());
 

@@ -35,6 +35,13 @@ export class Input {
     });
   }
 
+  /** Forgets everything held, used on restart. */
+  release(): void {
+    this.keys.clear();
+    Object.assign(this.keyAxes, { roll: 0, pitch: 0, yaw: 0 });
+    Object.assign(this.touch, { roll: 0, pitch: 0, yaw: 0, brake: false });
+  }
+
   private keyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -65,7 +72,8 @@ export class Input {
     let { roll, pitch, yaw } = this.keyAxes;
     let brake = this.keys.has('KeyB') || this.keys.has('Space') || this.touch.brake ? 1 : 0;
 
-    const useStick = settings.profile !== 'gyro';
+    // The on-screen stick stays usable until the tilt sensor really delivers data.
+    const useStick = settings.profile !== 'gyro' || !this.gyro.active;
     if (useStick) {
       roll += shape(this.touch.roll, settings.deadZone, settings.sensitivity);
       pitch += shape(this.touch.pitch, settings.deadZone, settings.sensitivity);

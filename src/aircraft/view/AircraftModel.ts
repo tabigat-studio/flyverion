@@ -1,4 +1,6 @@
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -45,6 +47,21 @@ export class AircraftModel {
       model.levels.push({ root, meshes: container.meshes, node: (name) => nodes.get(name) });
     }
     return model;
+  }
+
+  /** Adds panel joints, rivets and uneven gloss to the painted parts. */
+  applySkin(set: { normal: BaseTexture; orm: BaseTexture }): void {
+    const done = new Set<unknown>();
+    for (const mesh of this.levels.flatMap((l) => l.meshes)) {
+      const material = mesh.material;
+      if (!(material instanceof PBRMaterial) || done.has(material) || !/^(paint_|metal)/.test(material.name)) continue;
+      done.add(material);
+      material.bumpTexture = set.normal;
+      material.metallicTexture = set.orm;
+      material.useRoughnessFromMetallicTextureAlpha = false;
+      material.useRoughnessFromMetallicTextureGreen = true;
+      material.useMetallnessFromMetallicTextureBlue = true;
+    }
   }
 
   updateLod(cameraPosition: Vector3): void {

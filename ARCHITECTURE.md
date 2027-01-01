@@ -12,6 +12,8 @@
 | AircraftLandingGear | `src/aircraft/physics/landingGear.ts` |
 | AircraftCamera / Audio / Animation / Panel | `src/aircraft/view/` |
 
+Окружение лежит в `src/world/`: небо и свет (`sky`), процедурные PBR-текстуры (`textures`), объекты с инстансингом (`scenery`, `instances`), огни (`lights`), зеркало для воды (`water`), постобработка и уровни качества (`effects`). Все текстуры создаются кодом, чужих ресурсов нет.
+
 Новый самолёт: `FlightConfig` в `src/aircraft/definitions/` и свой GLB. Для планера понадобится конфигурация без двигателя и новые силы (буксир, лебёдка, воздушные тормоза), это ещё не сделано.
 
 Физика не зависит от Babylon.js и тестируется без браузера. CesiumJS пока используется только в тестах координат.

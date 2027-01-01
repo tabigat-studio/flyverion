@@ -53,3 +53,22 @@ describe('beginner take-off', () => {
     expect(highest).toBeGreaterThan(90);
   });
 });
+
+describe('beginner landing', () => {
+  it('touches down softly with the stick released and idle power near the ground', () => {
+    const { fm, c } = airborne(34, 25, 0.25);
+    c.flaps = 3;
+    fm.deflections.flapRad = Math.PI / 6;
+    const pilot = { ...c, pitch: 0 };
+    let worstSink = 0;
+    run(fm, c, 60, (t) => {
+      pilot.throttle = t.heightAglM < 6 ? 0 : 0.3;
+      Object.assign(c, assist(pilot, t, fm.rates));
+      if (t.heightAglM < 1) worstSink = Math.min(worstSink, t.verticalSpeedFpm);
+      return !t.onGround;
+    });
+    expect(fm.telemetry().onGround).toBe(true);
+    expect(fm.crashed).toBeNull();
+    expect(worstSink).toBeGreaterThan(-500);
+  });
+});

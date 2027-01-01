@@ -11,12 +11,17 @@ export interface Settings {
   windKt: number;
   windFromDeg: number;
   turbulence: number;
+  quality: 'auto' | 'high' | 'medium' | 'low';
+  timeOfDay: 'day' | 'sunset' | 'night';
+  grade: 'natural' | 'cinema' | 'warm' | 'off';
+  wetRunway: boolean;
 }
 
 const KEY = 'flyverion.settings';
 const defaults: Settings = {
   profile: 'assisted', sensitivity: 1, deadZone: 0.06, stickSide: 'left', gyroSensitivity: 1,
   gyroInvertPitch: false, gyroInvertRoll: false, windKt: 0, windFromDeg: 0, turbulence: 0,
+  quality: 'auto', timeOfDay: 'day', grade: 'natural', wetRunway: false,
 };
 
 export function loadSettings(): Settings {
