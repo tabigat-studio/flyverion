@@ -37,7 +37,7 @@ export function createSky(scene: Scene) {
   const sun = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
 
   const gradient = new DynamicTexture('sky', { width: 2048, height: 1024 }, scene, true);
-  const dome = CreateSphere('sky', { diameter: 30000, segments: 32, sideOrientation: Mesh.BACKSIDE }, scene);
+  const dome = CreateSphere('sky', { diameter: 180000, segments: 32, sideOrientation: Mesh.BACKSIDE }, scene);
   const domeMaterial = new StandardMaterial('sky', scene);
   domeMaterial.emissiveTexture = gradient;
   domeMaterial.disableLighting = true;
@@ -47,7 +47,7 @@ export function createSky(scene: Scene) {
   dome.applyFog = false;
   dome.isPickable = false;
 
-  const disc = CreateDisc('sun-disc', { radius: 260, tessellation: 48 }, scene);
+  const disc = CreateDisc('sun-disc', { radius: 1300, tessellation: 48 }, scene);
   const discMaterial = new StandardMaterial('sun-disc', scene);
   discMaterial.disableLighting = true;
   discMaterial.backFaceCulling = false;
@@ -73,7 +73,7 @@ export function createSky(scene: Scene) {
     sun.intensity = p.sunIntensity;
     hemi.intensity = p.ambient;
     hemi.groundColor = new Color3(0.2, 0.22, 0.16);
-    disc.position = toSun.scale(12000);
+    disc.position = toSun.scale(60000);
     discMaterial.emissiveColor = p.disc;
     disc.scaling.setAll(next === 'night' ? 0.45 : next === 'sunset' ? 1.3 : 0.8);
 

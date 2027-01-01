@@ -136,11 +136,20 @@ export function createScenery(scene: Scene, lowDetail: boolean) {
     hangar.setEnabled(!field.code);
   };
 
+  const everything = [trunk, ...crowns, tuft, walls, roof, window];
+  let visible = true;
+
   /** Meshes worth showing in water reflections. */
   const reflected = [...crowns, trunk, walls, roof, hangar];
   return {
     reflected,
     place,
+    /** Invented trees and houses do not belong on the real Earth. */
+    setVisible(next: boolean): void {
+      if (next === visible) return;
+      visible = next;
+      for (const mesh of everything) mesh.setEnabled(next);
+    },
     setNight(night: boolean): void {
       (window.material as StandardMaterial).emissiveColor = night ? new Color3(1, 0.78, 0.35) : new Color3(0.1, 0.13, 0.17);
     },

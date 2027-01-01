@@ -5,6 +5,7 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import type { Scene } from '@babylonjs/core/scene';
 import { TRAINING, type Field, type FieldRunway } from '../geo/airports';
 import { createAirfield } from './airfield';
+import { createEarth } from './earth/earth';
 import { createScenery } from './scenery';
 import { createSky, type TimeOfDay } from './sky';
 import { pbr, surfaces, textureSet } from './textures';
@@ -12,7 +13,7 @@ import { createWater } from './water';
 
 const TILE_M = 40;
 
-/** Flat ground with the runways of the chosen field. Terrain height is not modelled yet. */
+/** Runways of the chosen field on real terrain; flat drawn ground until it loads or when offline. */
 export function createWorld(scene: Scene, lowDetail: boolean) {
   const sky = createSky(scene);
   const sun = sky.sun;
@@ -34,11 +35,13 @@ export function createWorld(scene: Scene, lowDetail: boolean) {
   const airfield = createAirfield(scene, lowDetail);
   const scenery = createScenery(scene, lowDetail);
   const water = createWater(scene);
+  const earth = createEarth(scene, lowDetail);
 
   const setField = (field: Field, primary: FieldRunway): void => {
     airfield.build(field, primary);
     scenery.place(field);
     water.setField(field);
+    earth.setField(field);
   };
   setField(TRAINING, TRAINING.runways[0]!);
 
@@ -52,6 +55,7 @@ export function createWorld(scene: Scene, lowDetail: boolean) {
     sky,
     shadows,
     water,
+    earth,
     setTime,
     setField,
     get reflected() {
@@ -64,6 +68,11 @@ export function createWorld(scene: Scene, lowDetail: boolean) {
       ground.position.x = Math.round(position.x / TILE_M) * TILE_M;
       ground.position.z = Math.round(position.z / TILE_M) * TILE_M;
       airfield.update(position);
+      earth.follow(position.x, position.y, position.z);
+      ground.setEnabled(!earth.active);
+      scenery.setVisible(!earth.active);
+      // Real terrain is visible much further than the drawn ground.
+      scene.fogDensity = earth.active ? 0.000028 : 0.00009;
     },
   };
 }

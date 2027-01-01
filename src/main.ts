@@ -14,6 +14,7 @@ import { Input, type Actions } from './controls/input';
 import { loadSettings, saveSettings } from './controls/settings';
 import { neutralControls } from './controls/state';
 import { fieldFor, lengthM, lineUp, loadAirports, TRAINING, type Airport, type Field } from './geo/airports';
+import { createCredits } from './ui/credits';
 import { createInterface } from './ui/interface';
 import { inLake } from './world/scenery';
 import { createWorld } from './world/createWorld';
@@ -42,6 +43,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
   const propeller = new AircraftPropeller(scene, model);
   const animation = new AircraftAnimation(model);
   const instruments = new AircraftPanel(scene, model.airframe);
+  const credits = createCredits(document.body);
   const camera = new AircraftCamera(scene, canvas, model.airframe);
   const audio = new AircraftAudio();
 
@@ -56,6 +58,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
     parking: () => (controls.parkingBrake = !controls.parkingBrake),
     reset: () => {
       const start = lineUp(field, settings.runway);
+      fm.groundHeightM = 0;
       fm.reset(start.north, start.east, start.headingDeg);
       Object.assign(controls, neutralControls());
       input.release();
@@ -119,6 +122,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
     accumulator += dt;
     while (accumulator >= FIXED_DT) {
       const commands = settings.profile === 'assisted' ? assist(controls, fm.telemetry(), fm.rates) : controls;
+      fm.groundHeightM = world.earth.heightAt(fm.position[1], fm.position[0]);
       fm.step(commands);
       accumulator -= FIXED_DT;
     }
@@ -133,6 +137,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
     camera.update(dt);
     model.updateLod(camera.camera.position);
     world.follow(model.airframe.position);
+    credits.hidden = !world.earth.active;
     audio.update(t.rpm, controls.throttle, t.iasKt, t.stalled);
     ui.update(t, (fm.deflections.flapRad * 180) / Math.PI, fm.engine.state.running, CAMERA_NAMES[camera.mode]);
     if (!!fm.crashed !== wasCrashed) {
@@ -154,7 +159,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
   window.addEventListener('resize', () => engine.resize());
 
   // Read-only hook for automated browser tests.
-  if (location.hash === '#debug') Object.assign(window, { flyverion: { fm, controls, camera, goTo } });
+  if (location.hash === '#debug') Object.assign(window, { flyverion: { fm, controls, camera, goTo, world } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');

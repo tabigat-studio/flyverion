@@ -24,7 +24,7 @@ export class AircraftCamera {
 
   constructor(private readonly scene: Scene, canvas: HTMLCanvasElement, private readonly target: TransformNode) {
     this.camera = new FreeCamera('camera', new Vector3(0, 4, -16), scene);
-    this.camera.maxZ = 40000;
+    this.camera.maxZ = 100000;
     this.camera.inputs.clear();
     this.bindGestures(canvas);
   }

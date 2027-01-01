@@ -13,6 +13,8 @@ export interface Field {
   /** Empty for the fictional training field. */
   code: string;
   name: string;
+  /** Where the local frame sits on Earth. The fictional training field has none. */
+  origin?: { latDeg: number; lonDeg: number };
   elevationM: number;
   /** Runways of the chosen airport come first. */
   runways: FieldRunway[];
@@ -38,7 +40,7 @@ export function fieldFor(airport: Airport, all: Airport[]): Field {
   const own = runways(airport);
   // Nearby airports are drawn too, so there is somewhere to fly to.
   const near = all.filter((a) => a !== airport && Math.abs(a[5] - lat) < 0.2 && Math.hypot(...local(a[5], a[6])) < NEIGHBOUR_M);
-  return { code, name, elevationM: elevationFt * 0.3048, runways: [...own, ...near.flatMap(runways)], ownRunways: own.length };
+  return { code, name, origin: { latDeg: lat, lonDeg: lon }, elevationM: elevationFt * 0.3048, runways: [...own, ...near.flatMap(runways)], ownRunways: own.length };
 }
 
 export const lengthM = (r: FieldRunway): number => Math.hypot(r.end[0] - r.start[0], r.end[1] - r.start[1]);
