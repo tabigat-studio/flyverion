@@ -6,8 +6,11 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import type { Scene } from '@babylonjs/core/scene';
+import { headingDeg, lengthM, type Field } from '../geo/airports';
+import { onRunway } from './airfield';
 import { LAKE } from './scenery';
 import { textureSet, noise } from './textures';
 
@@ -40,17 +43,30 @@ export function createWater(scene: Scene) {
   fresnel.leftColor = Color3.White();
   fresnel.rightColor = Color3.Black();
   wet.opacityFresnelParameters = fresnel;
-  const wetMesh = CreateGround('wet-runway', { width: 30, height: 1200 }, scene);
-  wetMesh.position.set(0, 0.03, 550);
-  wetMesh.material = wet;
   wet.zOffset = -6;
-  wetMesh.setEnabled(false);
+  let wetMeshes: Mesh[] = [];
+  let isWet = false;
 
   let mirror: MirrorTexture | null = null;
   let list: AbstractMesh[] = [];
   return {
     setWet(on: boolean): void {
-      wetMesh.setEnabled(on);
+      isWet = on;
+      for (const mesh of wetMeshes) mesh.setEnabled(on);
+    },
+    setField(field: Field): void {
+      lakeMesh.setEnabled(!field.code);
+      for (const mesh of wetMeshes) mesh.dispose();
+      wetMeshes = field.runways.slice(0, field.ownRunways).map((r) => {
+        const length = lengthM(r);
+        const mesh = CreateGround('wet-runway', { width: r.width, height: length }, scene);
+        const [x, z] = onRunway(r, length / 2, 0);
+        mesh.position.set(x, 0.027, z);
+        mesh.rotation.y = (headingDeg(r) * Math.PI) / 180;
+        mesh.material = wet;
+        mesh.setEnabled(isWet);
+        return mesh;
+      });
     },
     /** size 0 turns reflections off. */
     setReflections(size: number, meshes: AbstractMesh[]): void {

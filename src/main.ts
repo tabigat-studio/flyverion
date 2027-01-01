@@ -11,8 +11,9 @@ import { AircraftPropeller } from './aircraft/view/AircraftPropeller';
 import { attitudeToScene, toScene } from './aircraft/view/coords';
 import { assist } from './controls/assist';
 import { Input, type Actions } from './controls/input';
-import { loadSettings } from './controls/settings';
+import { loadSettings, saveSettings } from './controls/settings';
 import { neutralControls } from './controls/state';
+import { fieldFor, lengthM, lineUp, loadAirports, TRAINING, type Airport, type Field } from './geo/airports';
 import { createInterface } from './ui/interface';
 import { inLake } from './world/scenery';
 import { createWorld } from './world/createWorld';
@@ -54,13 +55,17 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
     flaps: (d) => (controls.flaps = Math.max(0, Math.min(c172sFlight.flapStepsDeg.length - 1, controls.flaps + d))),
     parking: () => (controls.parkingBrake = !controls.parkingBrake),
     reset: () => {
-      fm.reset();
+      const start = lineUp(field, settings.runway);
+      fm.reset(start.north, start.east, start.headingDeg);
       Object.assign(controls, neutralControls());
       input.release();
       ui.crash(null);
     },
   };
   const input = new Input(controls, actions);
+  let field: Field = TRAINING;
+  let airports: Airport[] = [];
+  const getAirports = async (): Promise<Airport[]> => (airports.length ? airports : (airports = await loadAirports()));
   const effects = createEffects(scene, camera.camera, world, () => [...model.levels.flatMap((l) => l.meshes), ...lamps.meshes]);
   let autoQuality: Quality = mobile ? 'medium' : 'high';
   let applied = '';
@@ -82,8 +87,25 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
   const ui = createInterface({
     root: hud, input, controls, settings, actions, onSettings: applyWeather,
     onSound: () => (audio.muted = !audio.muted),
+    airports: { load: getAirports, current: () => field, goTo: (code, runway) => void goTo(code, runway) },
   });
+  /** Builds the chosen airport and puts the aircraft on its runway. */
+  const goTo = async (code: string, runway: string): Promise<void> => {
+    const all = code ? await getAirports() : [];
+    const airport = all.find((a) => a[0] === code);
+    field = airport ? fieldFor(airport, all) : TRAINING;
+    const start = lineUp(field, runway);
+    Object.assign(settings, { airport: field.code, runway: start.runway.from });
+    saveSettings(settings);
+    world.setField(field, start.runway);
+    fm.fieldElevationM = field.elevationM;
+    actions.reset();
+    applied = ''; // the water reflects the new runway lights
+    applyGraphics();
+    ui.message(`${field.code} ${field.name} · полоса ${start.runway.from} · ${Math.round(lengthM(start.runway))} м`.trim());
+  };
   applyWeather();
+  if (settings.airport) await goTo(settings.airport, settings.runway).catch(() => ui.message('Не удалось загрузить аэропорт.'));
   if (settings.profile === 'gyro' || settings.profile === 'hybrid') ui.message('Для гироскопа откройте меню и нажмите «Включить гироскоп».');
   for (const gesture of ['pointerdown', 'keydown'] as const) window.addEventListener(gesture, () => audio.unlock());
 
@@ -102,7 +124,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
     }
     const t = fm.telemetry();
     // The lake is drawn on flat ground; touching down on it must not behave like a runway.
-    if (!fm.crashed && t.onGround && inLake(fm.position[0], fm.position[1])) fm.crashed = 'Касание воды';
+    if (!field.code && !fm.crashed && t.onGround && inLake(fm.position[0], fm.position[1])) fm.crashed = 'Касание воды';
     model.airframe.position.copyFrom(toScene(fm.position));
     model.airframe.rotationQuaternion = attitudeToScene(fm.attitude);
     animation.update(dt, fm, controls.yaw);
@@ -132,7 +154,7 @@ async function start(canvas: HTMLCanvasElement, hud: HTMLElement): Promise<void>
   window.addEventListener('resize', () => engine.resize());
 
   // Read-only hook for automated browser tests.
-  if (location.hash === '#debug') Object.assign(window, { flyverion: { fm, controls, camera } });
+  if (location.hash === '#debug') Object.assign(window, { flyverion: { fm, controls, camera, goTo } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene');

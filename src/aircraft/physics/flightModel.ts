@@ -38,6 +38,8 @@ export class FlightModel {
   deflections: Deflections = { aileronR: 0, aileronL: 0, elevator: 0, rudder: 0, flapRad: 0 };
   crashed: string | null = null;
   groundHeightM = 0;
+  /** Height of the local ground above sea level; affects air density and the altimeter. */
+  fieldElevationM = 0;
   private alpha = 0;
   private beta = 0;
   private stalled = false;
@@ -86,7 +88,7 @@ export class FlightModel {
 
     const air = sub(this.velocity, unrotate(this.attitude, windNed));
     const altitude = -this.position[2];
-    const density = isa(clamp(altitude, -500, 19000)).densityKgM3;
+    const density = isa(clamp(altitude + this.fieldElevationM, -500, 19000)).densityKgM3;
     this.airspeed = Math.hypot(...air);
 
     const { thrustN, torqueNm } = this.engine.step(dt, c.throttle, Math.max(0, air[0]), density);
@@ -152,12 +154,12 @@ export class FlightModel {
     const e = toEuler(this.attitude);
     const ned = rotate(this.attitude, this.velocity);
     const altitude = -this.position[2];
-    const density = isa(clamp(altitude, -500, 19000)).densityKgM3;
+    const density = isa(clamp(altitude + this.fieldElevationM, -500, 19000)).densityKgM3;
     const deg = 180 / Math.PI;
     const wheel = this.cfg.gear[0]!.pos[2];
     return {
       iasKt: this.airspeed * Math.sqrt(density / 1.225) * 1.943844,
-      altitudeFt: Math.max(0, altitude - wheel) * 3.28084, // zero when parked at field elevation
+      altitudeFt: (Math.max(0, altitude - wheel) + this.fieldElevationM) * 3.28084, // above sea level
       verticalSpeedFpm: -ned[2] * 196.85,
       headingDeg: (e.yaw * deg + 360) % 360,
       pitchDeg: e.pitch * deg,

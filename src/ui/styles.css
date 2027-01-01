@@ -37,3 +37,5 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .note { opacity: .75; font-size: 12px; margin: 8px 0 0; }
 @media (pointer: fine) and (min-width: 900px) { .deck { opacity: .9; } .stick, .rudder { width: 120px; } }
+input[type=search]{pointer-events:auto;user-select:text;-webkit-user-select:text;box-sizing:border-box;width:100%;margin-top:10px;padding:10px;font-size:16px;color:inherit;background:#0a1422;border:1px solid #ffffff38;border-radius:8px}
+.results{display:flex;flex-direction:column;gap:4px;margin-top:6px}.results button{text-align:left}

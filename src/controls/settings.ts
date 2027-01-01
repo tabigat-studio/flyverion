@@ -15,13 +15,17 @@ export interface Settings {
   timeOfDay: 'day' | 'sunset' | 'night';
   grade: 'natural' | 'cinema' | 'warm' | 'off';
   wetRunway: boolean;
+  /** ICAO code of the chosen airport; empty for the training field. */
+  airport: string;
+  /** Number of the runway end to depart from; empty for the longest. */
+  runway: string;
 }
 
 const KEY = 'flyverion.settings';
 const defaults: Settings = {
   profile: 'assisted', sensitivity: 1, deadZone: 0.06, stickSide: 'left', gyroSensitivity: 1,
   gyroInvertPitch: false, gyroInvertRoll: false, windKt: 0, windFromDeg: 0, turbulence: 0,
-  quality: 'auto', timeOfDay: 'day', grade: 'natural', wetRunway: false,
+  quality: 'auto', timeOfDay: 'day', grade: 'natural', wetRunway: false, airport: '', runway: '',
 };
 
 export function loadSettings(): Settings {

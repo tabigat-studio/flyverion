@@ -1,4 +1,5 @@
 import type { Telemetry } from '../aircraft/physics/flightModel';
+import { departures, lengthM, search, type Airport, type Field } from '../geo/airports';
 import type { Actions, Input } from '../controls/input';
 import { saveSettings, type Profile, type Settings } from '../controls/settings';
 import type { ControlState } from '../controls/state';
@@ -13,6 +14,13 @@ export interface InterfaceOptions {
   actions: Actions;
   onSettings(): void;
   onSound(): boolean;
+  airports: AirportChoice;
+}
+
+export interface AirportChoice {
+  load(): Promise<Airport[]>;
+  current(): Field;
+  goTo(code: string, runway: string): void;
 }
 
 export interface Interface {
@@ -39,8 +47,16 @@ export function createInterface(o: InterfaceOptions): Interface {
   const camera = button('Камера', () => actions.camera());
   const sound = button('Звук вкл', () => (sound.textContent = o.onSound() ? 'Звук выкл' : 'Звук вкл'));
   const panel = settingsPanel(o);
-  const menu = button('Меню', () => (panel.hidden = !panel.hidden));
-  const top = el('div', 'topbar', [engine, camera, sound, menu]);
+  const airports = airportPanel(o.airports);
+  const menu = button('Меню', () => {
+    airports.panel.hidden = true;
+    panel.hidden = !panel.hidden;
+  });
+  const places = button('Аэропорт', () => {
+    panel.hidden = true;
+    airports.toggle();
+  });
+  const top = el('div', 'topbar', [engine, camera, places, sound, menu]);
 
   const brake = el('button', 'brake', ['ТОРМОЗ']);
   brake.type = 'button';
@@ -72,7 +88,7 @@ export function createInterface(o: InterfaceOptions): Interface {
   const crashBox = el('div', 'crash', [el('h2', '', ['Авария']), crashText, button('Начать заново', () => actions.reset())]);
   crashBox.hidden = true;
 
-  root.replaceChildren(readout, top, hint, toast, deck, panel, crashBox);
+  root.replaceChildren(readout, top, hint, toast, deck, panel, airports.panel, crashBox);
 
   let toastTimer = 0;
   return {
@@ -105,6 +121,49 @@ export function createInterface(o: InterfaceOptions): Interface {
       toast.hidden = false;
       clearTimeout(toastTimer);
       toastTimer = window.setTimeout(() => (toast.hidden = true), 4000);
+    },
+  };
+}
+
+function airportPanel(choice: AirportChoice): { panel: HTMLElement; toggle(): void } {
+  const query = el('input');
+  query.type = 'search';
+  query.placeholder = 'Код или город латиницей: UAAA, Berlin';
+  query.setAttribute('aria-label', 'Поиск аэропорта');
+  const results = el('div', 'results');
+  const runways = el('div', 'buttons');
+  const title = el('p', 'note');
+  const panel = el('div', 'panel', [el('h2', '', ['Аэропорт']), title, runways, query, results]);
+  panel.hidden = true;
+
+  const showCurrent = (): void => {
+    const field = choice.current();
+    title.textContent = `Сейчас: ${field.code} ${field.name}. Взлёт с полосы:`;
+    runways.replaceChildren(...departures(field).map((r) => button(`${r.from} · ${Math.round(lengthM(r))} м`, () => {
+      panel.hidden = true;
+      choice.goTo(field.code, r.from);
+    })));
+  };
+  const go = (code: string): void => {
+    panel.hidden = true;
+    query.value = '';
+    results.replaceChildren();
+    choice.goTo(code, '');
+  };
+  query.addEventListener('input', async () => {
+    const all = await choice.load();
+    const found = search(all, query.value);
+    results.replaceChildren(...found.map(([code, iata, name, city, country]) =>
+      button(`${code}${iata ? ` / ${iata}` : ''} · ${name} · ${city || country}`, () => go(code))));
+    if (!found.length && query.value.trim().length >= 2) results.replaceChildren(el('p', 'note', ['Ничего не найдено.']));
+  });
+  panel.append(el('div', 'buttons', [button('Учебное поле', () => go('')), button('Закрыть', () => (panel.hidden = true))]),
+    el('p', 'note', ['Полосы настоящие (OurAirports). Местность вокруг пока плоская и условная.']));
+  return {
+    panel,
+    toggle() {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) showCurrent();
     },
   };
 }

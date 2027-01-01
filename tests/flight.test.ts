@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { FlightModel } from '../src/aircraft/physics/flightModel';
+import { neutralControls } from '../src/controls/state';
 import { c172sFlight } from '../src/aircraft/definitions/c172sFlight';
 import { aerodynamics } from '../src/aircraft/physics/aerodynamics';
 import { clamp } from '../src/aircraft/physics/math';
@@ -212,5 +214,25 @@ describe('C172S flight behaviour', () => {
     fm.velocity = [30, 0, 7];
     run(fm, c, 3);
     expect(fm.crashed).not.toBeNull();
+  });
+});
+
+describe('field elevation', () => {
+  it('shows altitude above sea level and thins the air at a high airport', () => {
+    const climbRpm = (elevationM: number): { alt: number; rpm: number } => {
+      const fm = new FlightModel(c172sFlight);
+      fm.fieldElevationM = elevationM;
+      fm.reset();
+      const alt = fm.telemetry().altitudeFt;
+      fm.engine.start();
+      const controls = { ...neutralControls(), throttle: 1, brake: 1 };
+      for (let i = 0; i < 240 * 8; i++) fm.step(controls);
+      return { alt, rpm: fm.engine.state.rpm };
+    };
+    const sea = climbRpm(0);
+    const denver = climbRpm(1655);
+    expect(sea.alt).toBeCloseTo(0, 0);
+    expect(denver.alt).toBeCloseTo(5430, -1);
+    expect(denver.rpm).toBeLessThan(sea.rpm);
   });
 });
